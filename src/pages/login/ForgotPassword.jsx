@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import API from '../../api/api' // ✅ Axios instance with baseURL
-import './ForgotPassword.css';
 export default function ForgotPassword() {
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');
@@ -60,30 +59,32 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-box">
-        <h2>🔐 Forgot Password</h2>
+    <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4 py-8">
+      <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-5 shadow-lg sm:p-8">
+        <h2 className="mb-6 text-center text-2xl font-bold tracking-tight text-gray-900">🔐 Forgot Password</h2>
 
         {step === 1 && (
-          <form onSubmit={handleSendCode}>
+          <form onSubmit={handleSendCode} className="flex flex-col gap-3">
             <input
               type="email"
               placeholder="Enter your email"
+              className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
-            <button type="submit" disabled={loading}>
+            <button type="submit" disabled={loading} className="min-h-12 w-full rounded-lg bg-[#F68B1E] px-4 py-3 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400">
               {loading ? 'Sending...' : 'Send Code'}
             </button>
           </form>
         )}
 
         {step === 2 && (
-          <form onSubmit={handleResetPassword}>
+          <form onSubmit={handleResetPassword} className="flex flex-col gap-3">
             <input
               type="text"
               placeholder="Enter the 6-digit code"
+              className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               required
@@ -91,6 +92,7 @@ export default function ForgotPassword() {
             <input
               type="password"
               placeholder="New Password"
+              className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
@@ -98,15 +100,16 @@ export default function ForgotPassword() {
             <input
               type="password"
               placeholder="Confirm Password"
+              className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
             />
-            <button type="submit">Reset Password</button>
+            <button type="submit" className="min-h-12 w-full rounded-lg bg-[#F68B1E] px-4 py-3 font-bold text-white transition hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400">Reset Password</button>
           </form>
         )}
 
-        {message && <p>{message}</p>}
+        {message && <p className="mt-4 rounded-lg bg-gray-50 p-3 text-center text-sm leading-relaxed text-gray-700">{message}</p>}
       </div>
     </div>
   );

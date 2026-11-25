@@ -1,89 +1,153 @@
-import React, { useContext } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import './product.css';
-import { vendors } from '../../data/vendors';
-import { CartContext } from '../../context/CartContext';
-import  { API_BASE_URL } from '../../api/api';
-import  { PRODUCT_API_BASE_URL } from '../../api/productApi';
 
-export default function Product({ _id, name, price, image, vendorId, description }) {
-  const vendor = vendors.find((v) => v.id === vendorId);
+import React, { useContext, useEffect, useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { FaPlus } from 'react-icons/fa';
+import { CartContext } from '../../context/CartContext';
+import getFullImagePath from '../../utils/getFullImagePath';
+import { getCachedVendorProfile } from '../../services/vendorProfileService';
+
+export default function Product({
+  _id,
+  name,
+  price,
+  image,
+  images = [],
+  vendorId,
+  description,
+  sourceType = 'product',
+  productType = 'retail',
+  available = true,
+  purchasable = true,
+}) {
   const navigate = useNavigate();
   const { addToCart } = useContext(CartContext);
+  const [store, setStore] = useState(vendorId && typeof vendorId === 'object' && vendorId.name ? vendorId : null);
 
-  const handleCardClick = () => navigate(`/products/${_id}`);
-  const handleAddToCart = () => addToCart({ _id, name, price, image });
+  const resolvedVendorId = typeof vendorId === 'object' ? (vendorId._id || vendorId.id) : vendorId;
 
-  // Helper to build image URLs with fallback
-  const getImageSrc = (path, fallbackPath) => {
-    return `${PRODUCT_API_BASE_URL}${path}`;
+  useEffect(() => {
+    if (store || !resolvedVendorId) return undefined;
+    let active = true;
+    getCachedVendorProfile(resolvedVendorId).then((profile) => {
+      if (active) setStore(profile);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [resolvedVendorId, store]);
+
+  // Merchant products use their images array.
+  // Legacy products continue using their image field.
+  const productImage =
+    sourceType === 'merchantProduct'
+      ? Array.isArray(images)
+        ? images.find(
+            (img) => typeof img === 'string' && img.trim()
+          ) || ''
+        : ''
+      : image;
+
+  const fallbackImage = '/images/fallback.jpeg';
+
+  const imageUrl = getFullImagePath(
+    productImage,
+    fallbackImage,
+    sourceType
+  );
+
+  const handleCardClick = () => {
+    navigate(`/products/${_id}`);
+  };
+
+  const canAddToCart = purchasable && available;
+
+  const handleAddToCart = () => {
+    if (!canAddToCart) return;
+
+    addToCart({
+      _id,
+      name,
+      price,
+      image: productImage,
+      sourceType,
+    });
   };
 
   return (
     <div
-      className="product-card"
+      className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"
       onClick={handleCardClick}
-      style={{ cursor: 'pointer' }}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') handleCardClick();
-      }}
     >
-      {/* Product Image */}
-      <img
-        src={`${PRODUCT_API_BASE_URL}/api/images/${image}`}
-        alt={name}
-        className="product-image"
-        onError={(e) => {
-          e.target.onerror = null;
-          e.target.src = `${API_BASE_URL}/api/images/${image}`;
-        }}
-      />
+      <div className="relative aspect-square w-full overflow-hidden bg-gray-100">
+        <img
+          src={imageUrl}
+          alt={name || 'Product image'}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = fallbackImage;
+          }}
+        />
 
-      {/* Vendor */}
-      {vendor && (
-        <Link
-          to={`/vendor/${vendor.id}`}
-          className="vendor-link"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="vendor-info">
+        {!available && (
+          <span className="absolute left-2 top-2 rounded-md bg-red-600 px-2 py-1 text-xs font-semibold text-white">
+            Out of stock
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col p-3">
+        <h3 className="line-clamp-2 text-sm font-semibold text-gray-800 sm:text-base">
+          {name}
+        </h3>
+
+        {description && (
+          <p className="mt-1 line-clamp-2 text-xs text-gray-500 sm:text-sm">
+            {description}
+          </p>
+        )}
+
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <span className="text-base font-bold text-gray-900">
+            KSh {Number(price).toLocaleString('en-KE')}
+          </span>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleAddToCart();
+            }}
+            disabled={!canAddToCart}
+            aria-label={`Add ${name} to cart`}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#232F3E] text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-gray-400"
+          >
+            <FaPlus size={13} />
+          </button>
+        </div>
+
+        {store?.name && (
+          <Link
+            to={`/vendor/${resolvedVendorId}`}
+            onClick={(e) => e.stopPropagation()}
+            className="mt-2 flex items-center gap-2 text-xs text-gray-600 hover:text-orange-700"
+          >
             <img
-              src={`${PRODUCT_API_BASE_URL}/images/${vendor.logo}`}
-              alt={vendor.name}
-              className="vendor-logo"
-              onError={(e) => {
-                e.target.onerror = null;
-                e.target.src = `${API_BASE_URL}/images/vendors/${vendor.logo}`;
-              }}
+              src={getFullImagePath(store.logo, '/images/fallback.jpeg')}
+              alt=""
+              loading="lazy"
+              className="h-7 w-7 rounded-full border border-gray-200 object-cover"
+              onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = getFullImagePath('/images/fallback.jpeg'); }}
             />
-            <span>{vendor.name}</span>
-          </div>
-        </Link>
-      )}
+            <span className="truncate">{store.name}</span>
+          </Link>
+        )}
 
-      {/* Product Name & Price */}
-      <h3 className="product-name">{name}</h3>
-      <p className="product-price">ksh {Number(price).toFixed(2)}</p>
-
-      {/* Short Description */}
-      {description && (
-        <p className="product-details">
-          {description.length > 80 ? description.slice(0, 80) + '…' : description}
-        </p>
-      )}
-
-      {/* Add to Cart Button */}
-      <button
-        className="add-to-cart-btn"
-        onClick={(e) => {
-          e.stopPropagation();
-          handleAddToCart();
-        }}
-      >
-        Add to Cart
-      </button>
+        {productType && productType !== 'retail' && (
+          <span className="mt-2 text-xs capitalize text-gray-500">
+            {productType}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

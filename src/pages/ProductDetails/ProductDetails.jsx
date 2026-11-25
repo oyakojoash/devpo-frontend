@@ -1,15 +1,17 @@
+import logger from '../../utils/logger';
 
 import React, { useEffect, useState, useContext } from 'react';
-import { useParams } from 'react-router-dom';
-import './ProductDetails.css';
-import { vendors } from '../../data/vendors';
+import { Link, useParams } from 'react-router-dom';
 import { CartContext } from '../../context/CartContext';
 import API, { API_BASE_URL } from '../../api/api'
 import ProductAPI, { PRODUCT_API_BASE_URL } from '../../api/productApi';
+import getFullImagePath from '../../utils/getFullImagePath';
+import { getCachedVendorProfile } from '../../services/vendorProfileService';
 
 export default function ProductDetails() {
   const { id } = useParams(); 
   const [product, setProduct] = useState(null);
+  const [vendor, setVendor] = useState(null);
   const [loading, setLoading] = useState(true);
   const { addToCart } = useContext(CartContext);
 
@@ -18,16 +20,36 @@ export default function ProductDetails() {
       setLoading(true);
       try {
         // Try Product API first
-        const res = await ProductAPI.get(`/api/products/${id}`);
+        const res = await ProductAPI.get(`/api/products/${id}`, { withCredentials: false })
         setProduct(res.data);
+        if (res.data?.vendor) setVendor(res.data.vendor);
+        else if (res.data?.vendorId) {
+          try {
+            setVendor(await getCachedVendorProfile(res.data.vendorId));
+          } catch (vendorErr) {
+            logger.warn('Unable to load product vendor:', vendorErr.message);
+          }
+        }
       } catch (productErr) {
-        console.warn('Product API failed, trying central API...', productErr.message);
+        if (PRODUCT_API_BASE_URL === API_BASE_URL) {
+          logger.warn('Failed to load product:', productErr.message);
+          return;
+        }
+        logger.warn('Product API failed, trying central API...', productErr.message);
         try {
           // Fallback to central API
           const res = await API.get(`/api/products/${id}`);
           setProduct(res.data);
+        if (res.data?.vendor) setVendor(res.data.vendor);
+        else if (res.data?.vendorId) {
+          try {
+            setVendor(await getCachedVendorProfile(res.data.vendorId));
+          } catch (vendorErr) {
+            logger.warn('Unable to load product vendor:', vendorErr.message);
+          }
+        }
         } catch (centralErr) {
-          console.error('Both APIs failed:', centralErr);
+          logger.error('Both APIs failed:', centralErr);
         }
       } finally {
         setLoading(false);
@@ -37,50 +59,53 @@ export default function ProductDetails() {
     fetchProduct();
   }, [id]);
 
-  if (loading) return <p>Loading product details...</p>;
-  if (!product) return <p>Product not found.</p>;
+  if (loading) return <p className="px-4 py-10 text-center text-sm text-gray-600">Loading product details...</p>;
+  if (!product) return <p className="px-4 py-10 text-center text-sm text-red-700">Product not found.</p>;
 
-  const vendor = vendors.find(v => v.id === product.vendorId);
 
   const handleAddToCart = () => addToCart(product);
 
   return (
-    <div className="product-details-page">
+    <div className="mx-auto my-4 grid w-[calc(100%-1.5rem)] max-w-6xl overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm sm:my-8 sm:w-[calc(100%-2.5rem)] lg:grid-cols-2">
       {/* ✅ Product Image with redundancy */}
       <img
-        src={PRODUCT_API_BASE_URL ? `${PRODUCT_API_BASE_URL}/api/images/${product.image}` : `${API_BASE_URL}/api/images/${product.image}`}
+        src={getFullImagePath(
+          product.image || (Array.isArray(product.images) ? product.images.find((image) => typeof image === 'string' && image.trim()) : ''),
+          '/images/fallback.jpeg',
+          product.sourceType || 'product'
+        )}
         alt={product.name}
-        className="product-details-image"
+        className="mx-auto aspect-square w-full max-w-xl bg-gray-50 object-contain p-4 sm:p-6 lg:max-w-none lg:p-8"
         onError={(e) => {
           e.target.onerror = null;
-          e.target.src = `${API_BASE_URL}/api/images/${product.image}`;
+          e.target.src = getFullImagePath('/images/fallback.jpeg');
         }}
       />
 
-      <div className="product-details-info">
-        <h2>{product.name}</h2>
-        <p className="product-details-price">ksh{Number(product.price).toFixed(2)}</p>
-         <p className="product-details-price">{product.description}</p>
+      <div className="flex min-w-0 flex-col gap-4 p-5 sm:p-8">
+        <h2 className="text-left text-2xl font-bold leading-tight tracking-tight text-gray-900 sm:text-3xl">{product.name}</h2>
+        <p className="text-left text-2xl font-extrabold text-orange-700">ksh{Number(product.price).toFixed(2)}</p>
+         <p className="text-left text-sm leading-relaxed text-gray-600 sm:text-base">{product.description}</p>
 
 
         {vendor && (
-          <div className="vendor-info">
+          <Link to={`/vendor/${typeof (product.vendorId || vendor.id) === 'object' ? ((product.vendorId || vendor.id)._id || (product.vendorId || vendor.id).id) : (product.vendorId || vendor.id)}`} className="flex items-center gap-3 border-t border-gray-100 pt-4 text-sm font-medium text-gray-700 hover:text-orange-700">
             <img
-              src={PRODUCT_API_BASE_URL ? `${PRODUCT_API_BASE_URL}/images/vendors/${vendor.logo}` : `${API_BASE_URL}/images/vendors/${vendor.logo}`}
+              src={getFullImagePath(vendor.logo, '/images/fallback.jpeg')}
               alt={vendor.name}
-              className="vendor-logo"
+              className="h-10 w-10 rounded-full border border-gray-200 object-cover"
               onError={(e) => {
                 e.target.onerror = null;
-                e.target.src = `${API_BASE_URL}/images/vendors/${vendor.logo}`;
+                e.target.src = getFullImagePath('/images/fallback.jpeg');
               }}
             />
-            <span>Sold by: {vendor.name}</span>
-          </div>
+            <span>{vendor.name}</span>
+          </Link>
         )}
 
-        <button className="add-to-cart-btn" onClick={handleAddToCart}>
+        {product.purchasable !== false ? <button className="mt-2 min-h-12 w-full rounded-lg bg-[#F68B1E] px-5 py-3 font-bold text-white transition hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 sm:w-auto sm:self-start" onClick={handleAddToCart}>
           Add to Cart
-        </button>
+        </button> : <p className="mt-2 rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-600">Purchasing is not available for this listing yet.</p>}
       </div>
     </div>
   );

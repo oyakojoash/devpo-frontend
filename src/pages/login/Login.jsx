@@ -1,6 +1,6 @@
+import logger from '../../utils/logger';
 // src/pages/login/Login.jsx
 import React, { useState, useContext } from 'react';
-import './Login.css';
 import { useNavigate, Link } from 'react-router-dom';
 import API from '../../api/api'
 import { UserContext } from '../../context/UserContext';
@@ -40,7 +40,7 @@ export default function Login() {
     if (!isLogin && !validatePassword(password))
       return setError('❌ Password must include uppercase, lowercase, number, and symbol');
 
-    console.log("🟢 Form submitted");
+    logger.log("🟢 Form submitted");
 
     setLoading(true);
 
@@ -50,19 +50,12 @@ export default function Login() {
     
 
     try {
-      const { data } = await API.post(url, payload, { withCredentials: true });
+      await API.post(url, payload, { withCredentials: true });
       if (isLogin) {
-        // ✅ After successful login, fetch user data and set global state
-        try {
-          const userRes = await API.get('/api/auth/me');
-          setUser(userRes.data); // ✅ Update global user state
-          setSuccess('✅ Login successful!');
-          navigate('/account');
-        } catch (userErr) {
-          console.warn('Failed to fetch user after login:', userErr);
-          setSuccess('✅ Login successful!');
-          navigate('/account');
-        }
+        const userRes = await API.get('/api/auth/me');
+        setUser(userRes.data);
+        setSuccess('Login successful!');
+        navigate('/account');
       } else {
         setSuccess('✅ Registered successfully. Please login.');
         setIsLogin(true);
@@ -71,24 +64,25 @@ export default function Login() {
       setForm({ fullName: '', email: '', password: '', phone: '' });
     } catch (err) {
       setError(err.response?.data?.message || 'Something went wrong');
-      console.error("🧵 Full error object:", err);
+      logger.error("🧵 Full error object:", err);
     } finally {
       setLoading(false);
-      console.log("🛑 Loading finished");
+      logger.log("🛑 Loading finished");
     }
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-box">
-        <h2>{isLogin ? 'Login' : 'Sign Up'}</h2>
-        <form onSubmit={handleSubmit} className="form">
+    <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4 py-8">
+      <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-5 shadow-lg sm:p-8">
+        <h2 className="mb-6 text-center text-2xl font-bold tracking-tight text-gray-900">{isLogin ? 'Login' : 'Sign Up'}</h2>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           {!isLogin && (
             <>
               <input
                 type="text"
                 name="fullName"
                 placeholder="Full Name"
+                className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
                 value={form.fullName}
                 onChange={handleChange}
                 required
@@ -97,6 +91,7 @@ export default function Login() {
                 type="tel"
                 name="phone"
                 placeholder="Phone Number"
+                className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
                 value={form.phone}
                 onChange={handleChange}
                 required
@@ -108,53 +103,47 @@ export default function Login() {
             type="email"
             name="email"
             placeholder="Email"
+            className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
             value={form.email}
             onChange={handleChange}
             required
           />
 
-          <div style={{ position: 'relative' }}>
+          <div className="relative">
             <input
               type={showPassword ? 'text' : 'password'}
               name="password"
               placeholder="Password"
+              className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 pr-16 text-sm text-gray-900 placeholder:text-gray-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
               value={form.password}
               onChange={handleChange}
               required
             />
             <span
               onClick={() => setShowPassword(!showPassword)}
-              style={{
-                position: 'absolute',
-                right: 10,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                cursor: 'pointer',
-                color: 'blue',
-                fontSize: '14px',
-              }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-sm font-semibold text-orange-700 hover:text-orange-800"
             >
               {showPassword ? 'Hide' : 'Show'}
             </span>
           </div>
 
           {isLogin && (
-            <div style={{ marginTop: '8px', textAlign: 'right' }}>
-              <Link to="/forgot-password" style={{ color: 'blue', fontSize: '14px' }}>
+            <div className="text-right">
+              <Link to="/forgot-password" className="text-sm font-medium text-orange-700 hover:text-orange-800 hover:underline">
                 Forgot Password?
               </Link>
             </div>
           )}
 
-          {error && <p className="error-msg">{error}</p>}
-          {success && <p className="success-msg">{success}</p>}
+          {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+          {success && <p className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">{success}</p>}
 
-          <button type="submit" disabled={loading}>
+          <button type="submit" disabled={loading} className="mt-1 min-h-12 w-full rounded-lg bg-[#F68B1E] px-4 py-3 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400">
             {loading ? 'Please wait...' : isLogin ? 'Login' : 'Create Account'}
           </button>
         </form>
 
-        <p>
+        <p className="mt-5 text-center text-sm text-gray-600">
           {isLogin ? "Don't have an account?" : 'Already have an account?'}{' '}
           <span
             onClick={() => {
@@ -162,7 +151,7 @@ export default function Login() {
               setError('');
               setSuccess('');
             }}
-            style={{ cursor: 'pointer', color: 'blue' }}
+            className="cursor-pointer font-semibold text-orange-700 hover:text-orange-800 hover:underline"
           >
             {isLogin ? 'Sign Up' : 'Login'}
           </span>

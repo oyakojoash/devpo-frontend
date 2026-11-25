@@ -1,3 +1,4 @@
+import logger from '../utils/logger';
 // src/services/cartService.js
 import API from '../api/api';
 
@@ -5,17 +6,23 @@ import API from '../api/api';
 const handleError = (err, action) => {
   if (err.response) {
     // Server responded but with error code
-    console.error(`[${action}] ❌`, err.response.data?.message || err.response.statusText);
+    logger.error(`[${action}] ❌`, err.response.data?.message || err.response.statusText);
 
     if (err.response.status === 401) {
       // Not logged in → session expired
       return { error: 'Unauthorized. Please log in again.', unauthorized: true };
     }
 
-    return { error: err.response.data?.message || 'Server error' };
+    return {
+      error: err.response.data?.message || 'Server error',
+      status: err.response.status,
+      ...(Number.isSafeInteger(err.response.data?.availableQuantity)
+        ? { availableQuantity: err.response.data.availableQuantity }
+        : {}),
+    };
   } else {
     // No response (network / CORS issue)
-    console.error(`[${action}] ❌ Network/No response`, err.message);
+    logger.error(`[${action}] ❌ Network/No response`, err.message);
     return { error: 'Network error. Please try again.' };
   }
 };
@@ -31,11 +38,11 @@ export const getCart = async () => {
 };
 
 // 🔁 POST/UPDATE cart item
-export const updateCart = async (productId, quantity) => {
+export const updateCart = async (productId, quantity, sourceType = 'product') => {
   if (!productId) return { error: 'Missing productId' };
 
   try {
-    const res = await API.post('/api/cart', { productId, quantity });
+    const res = await API.post('/api/cart', { productId, sourceType, quantity });
     return res.data; // { items: [...] }
   } catch (err) {
     return handleError(err, 'updateCart');
@@ -43,11 +50,11 @@ export const updateCart = async (productId, quantity) => {
 };
 
 // ❌ DELETE cart item
-export const removeFromCart = async (productId) => {
+export const removeFromCart = async (productId, sourceType = 'product') => {
   if (!productId) return { error: 'Missing productId' };
 
   try {
-    const res = await API.delete(`/api/cart/${productId}`);
+    const res = await API.delete(`/api/cart/${encodeURIComponent(productId)}`, { params: { sourceType } });
     return res.data; // { items: [...] }
   } catch (err) {
     return handleError(err, 'removeFromCart');

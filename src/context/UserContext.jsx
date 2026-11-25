@@ -1,3 +1,4 @@
+import logger from '../utils/logger';
 // src/context/UserProvider.jsx
 import { createContext, useEffect, useState } from 'react';
 import API from '../api/api';
@@ -14,7 +15,7 @@ export default function UserProvider({ children }) {
         setUser(res.data);
       })
       .catch((err) => {
-        console.warn("❌ Failed to load user:", err.response?.data || err.message);
+        logger.warn("❌ Failed to load user:", err.response?.data || err.message);
         setUser(null);
       })
       .finally(() => setLoading(false));

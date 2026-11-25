@@ -1,19 +1,23 @@
-import React, { useState } from 'react';
-import './App.css';
-import "./index.css"; 
+import React, { lazy, Suspense, useEffect, useState } from 'react';
+import "./index.css";
 import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/NavBar/Navbar';
-import ProductsPage from './pages/Productpage/ProductsPage';
-import CartPage from './pages/Cartpage/CartPage';
-import Login from './pages/login/Login';
-import Account from './pages/account/Account';
-import ForgotPassword from './pages/login/ForgotPassword';
-import ProductDetails from './pages/ProductDetails/ProductDetails';
+import { MockCustomerProvider } from './context/MockCustomerContext';
+const ProductsPage = lazy(() => import('./pages/Productpage/ProductsPage'));
+const CartPage = lazy(() => import('./pages/Cartpage/CartPage'));
+const Login = lazy(() => import('./pages/login/Login'));
+const Account = lazy(() => import('./pages/account/Account'));
+const ForgotPassword = lazy(() => import('./pages/login/ForgotPassword'));
+const ProductDetails = lazy(() => import('./pages/ProductDetails/ProductDetails'));
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
-import VendorPage from './pages/VendorPage/VendorPage';
-import AccountOrdersPage from './pages/AccountOrdersPage/AccountOrdersPage';
-import OrderDetailsPage from './pages/OrderDetailsPage/OrderDetailsPage';
-import CheckoutPage from './pages/CheckoutPage/CheckoutPage';
+const VendorPage = lazy(() => import('./pages/VendorPage/VendorPage'));
+const AccountOrdersPage = lazy(() => import('./pages/AccountOrdersPage/AccountOrdersPage'));
+const OrderDetailsPage = lazy(() => import('./pages/OrderDetailsPage/OrderDetailsPage'));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage/CheckoutPage'));
+const MessagesPage = lazy(() => import('./pages/MessagesPage/MessagesPage'));
+const TrendingPage = lazy(() => import('./pages/TrendingPage/TrendingPage'));
+const CustomerHubPage = lazy(() => import('./pages/CustomerHubPage/CustomerHubPage'));
+const AdminSupportPage = lazy(() => import('./pages/AdminSupportPage/AdminSupportPage'));
 
 
 import { useContext } from 'react';
@@ -21,10 +25,17 @@ import { CartContext } from './context/CartContext';
 
 function App() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const { cartItems } = useContext(CartContext); // ✅ Get from context
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearchTerm(searchTerm), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
+
   return (
-    <div class ="container">
+    <MockCustomerProvider>
+    <div className="min-h-screen w-full bg-gray-100 text-gray-900">
     < >
 
       <Navbar
@@ -33,14 +44,15 @@ function App() {
         setSearchTerm={setSearchTerm}
       />
 
+      <Suspense fallback={<div className="grid min-h-[40vh] place-items-center text-sm text-gray-600">Loading...</div>}>
       <Routes>
         <Route
           path="/"
-          element={<ProductsPage searchTerm={searchTerm} />}
+          element={<ProductsPage searchTerm={debouncedSearchTerm} showStories />}
         />
         <Route
           path="/products"
-          element={<ProductsPage searchTerm={searchTerm} />}
+          element={<ProductsPage searchTerm={debouncedSearchTerm} />}
         />
         <Route
           path="/products/:id"
@@ -50,23 +62,27 @@ function App() {
           path="/cart"
           element={<CartPage />}
         />
-        <Route path="/checkout" element={<CheckoutPage />} /> 
+        <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/vendor/:vendorId" element={<VendorPage />} />
+        <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
+        <Route path="/messages/:conversationId" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
+        <Route path="/trending" element={<TrendingPage />} />
+        <Route path="/stores/:storeId" element={<VendorPage />} />
+        <Route path="/support/admin" element={<AdminSupportPage />} />
         <Route
           path="/account"
-          element={
-            <ProtectedRoute>
-              <Account />
-            </ProtectedRoute>
-          }
+          element={<CustomerHubPage />}
         />
-        <Route path="/account/orders" element={<AccountOrdersPage />} />
-        <Route path="/account/orders/:orderId" element={<OrderDetailsPage />} />
+        <Route path="/account/settings" element={<ProtectedRoute><Account /></ProtectedRoute>} />
+        <Route path="/account/orders" element={<ProtectedRoute><AccountOrdersPage /></ProtectedRoute>} />
+        <Route path="/account/orders/:orderId" element={<ProtectedRoute><OrderDetailsPage /></ProtectedRoute>} />
       </Routes>
+      </Suspense>
     </>
     </div>
+    </MockCustomerProvider>
   );
 }
 
