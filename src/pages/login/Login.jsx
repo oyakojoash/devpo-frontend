@@ -1,9 +1,10 @@
 import logger from '../../utils/logger';
 // src/pages/login/Login.jsx
 import React, { useState, useContext } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import API from '../../api/api'
 import { UserContext } from '../../context/UserContext';
+import { getLoginReturnTo } from '../../utils/authReturnPath';
 
 export default function Login() {
   const { setUser } = useContext(UserContext); // ✅ Access global user state
@@ -20,6 +21,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = getLoginReturnTo(location.search);
 
   const validateEmail = (email) => /\S+@\S+\.\S+/.test(email);
   const validatePassword = (pwd) =>
@@ -55,7 +58,7 @@ export default function Login() {
         const userRes = await API.get('/api/auth/me');
         setUser(userRes.data);
         setSuccess('Login successful!');
-        navigate('/account');
+        navigate(returnTo, { replace: true });
       } else {
         setSuccess('✅ Registered successfully. Please login.');
         setIsLogin(true);

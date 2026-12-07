@@ -9,6 +9,7 @@ const Login = lazy(() => import('./pages/login/Login'));
 const Account = lazy(() => import('./pages/account/Account'));
 const ForgotPassword = lazy(() => import('./pages/login/ForgotPassword'));
 const ProductDetails = lazy(() => import('./pages/ProductDetails/ProductDetails'));
+const ReferralRedirect = lazy(() => import('./pages/ReferralRedirect/ReferralRedirect'));
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
 const VendorPage = lazy(() => import('./pages/VendorPage/VendorPage'));
 const AccountOrdersPage = lazy(() => import('./pages/AccountOrdersPage/AccountOrdersPage'));
@@ -46,6 +47,7 @@ function App() {
 
       <Suspense fallback={<div className="grid min-h-[40vh] place-items-center text-sm text-gray-600">Loading...</div>}>
       <Routes>
+        <Route path="/r/:code" element={<ReferralRedirect />} />
         <Route
           path="/"
           element={<ProductsPage searchTerm={debouncedSearchTerm} showStories />}

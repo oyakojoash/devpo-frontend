@@ -1,8 +1,10 @@
 import logger from '../../utils/logger';
 
 import React, { useEffect, useState, useContext } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { CartContext } from '../../context/CartContext';
+import { UserContext } from '../../context/UserContext';
+import { getAttributionCandidate, readPendingReferral, resolveAndRecordReferral } from '../../services/affiliateAttributionService';
 import API, { API_BASE_URL } from '../../api/api'
 import ProductAPI, { PRODUCT_API_BASE_URL } from '../../api/productApi';
 import getFullImagePath from '../../utils/getFullImagePath';
@@ -10,14 +12,17 @@ import { getCachedVendorProfile } from '../../services/vendorProfileService';
 
 export default function ProductDetails() {
   const { id } = useParams(); 
+  const location = useLocation();
   const [product, setProduct] = useState(null);
   const [vendor, setVendor] = useState(null);
   const [loading, setLoading] = useState(true);
   const { addToCart } = useContext(CartContext);
+  const { user, loading: userLoading } = useContext(UserContext);
 
   useEffect(() => {
     async function fetchProduct() {
       setLoading(true);
+      setProduct(null);
       try {
         // Try Product API first
         const res = await ProductAPI.get(`/api/products/${id}`, { withCredentials: false })
@@ -58,6 +63,29 @@ export default function ProductDetails() {
 
     fetchProduct();
   }, [id]);
+
+  useEffect(() => {
+    const queryReferralCode = new URLSearchParams(location.search).get('ref');
+    const pendingReferral = readPendingReferral();
+    // A pending same-tab referral can survive navigation that drops the query string.
+    // Its stored product ID is only used as a lookup hint; the service resolves the code again.
+    const referralCode = queryReferralCode || (pendingReferral?.productId === id ? pendingReferral.referralCode : null);
+    const displayedProductId = product?._id || product?.id;
+    const candidate = getAttributionCandidate({
+      referralCode,
+      routeProductId: id,
+      displayedProductId,
+      customer: user,
+      userLoading,
+      productLoading: loading,
+      productError: !product,
+    });
+    if (!candidate) return undefined;
+    const controller = new AbortController();
+    resolveAndRecordReferral({ ...candidate, signal: controller.signal })
+      .catch((error) => logger.warn('Referral attribution was not recorded:', error?.response?.status || error.message));
+    return () => controller.abort();
+  }, [id, location.search, loading, product, user, userLoading]);
 
   if (loading) return <p className="px-4 py-10 text-center text-sm text-gray-600">Loading product details...</p>;
   if (!product) return <p className="px-4 py-10 text-center text-sm text-red-700">Product not found.</p>;

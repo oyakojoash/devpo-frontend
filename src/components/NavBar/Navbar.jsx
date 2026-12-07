@@ -5,6 +5,7 @@ import SearchBar from '../search/SearchBar';
 import { CartContext } from '../../context/CartContext';
 import { UserContext } from '../../context/UserContext';
 import API from '../../api/api'
+import { createLoginPath } from '../../utils/authReturnPath';
 import { FaUser } from 'react-icons/fa';
 import {  FaStore } from 'react-icons/fa';
 
@@ -15,6 +16,7 @@ export default function Navbar({ searchTerm, setSearchTerm }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [showCartDropdown, setShowCartDropdown] = useState(false);
   const navigate = useNavigate();
+  const loginPath = createLoginPath(`${window.location.pathname}${window.location.search}${window.location.hash}`);
 
   const logout = async () => {
     try {
@@ -105,7 +107,7 @@ export default function Navbar({ searchTerm, setSearchTerm }) {
             </li>
           </>
         ) : (
-          <li><Link to="/login" className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-gray-800 transition hover:bg-gray-200 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Login</Link></li>
+          <li><Link to={loginPath} className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-gray-800 transition hover:bg-gray-200 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Login</Link></li>
         )}
 
        

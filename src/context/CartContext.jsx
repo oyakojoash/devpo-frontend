@@ -1,6 +1,7 @@
 import logger from '../utils/logger';
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { UserContext } from './UserContext';
+import { createLoginPath } from '../utils/authReturnPath';
 import {
   getCart,
   updateCart,
@@ -18,6 +19,11 @@ export const CartProvider = ({ children }) => {
   const isOnAuthPage = () => {
     const path = window.location.pathname;
     return path === '/login' || path === '/register' || path.includes('/login') || path.includes('/register');
+  };
+
+  const redirectToLogin = () => {
+    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.location.href = createLoginPath(returnTo);
   };
 
   // 🔄 Load cart on mount
@@ -73,7 +79,7 @@ export const CartProvider = ({ children }) => {
         // ✅ Only redirect if NOT already on auth pages
         if (!isOnAuthPage()) {
           logger.warn('[Cart] Session expired during update, redirecting to login');
-          window.location.href = '/login';
+          redirectToLogin();
           return;
         } else {
           logger.log('[Cart] 401 during update on auth page - not redirecting');
@@ -103,7 +109,7 @@ export const CartProvider = ({ children }) => {
         // ✅ Only redirect if NOT already on auth pages
         if (!isOnAuthPage()) {
           logger.warn('[Cart] Session expired during remove, redirecting to login');
-          window.location.href = '/login';
+          redirectToLogin();
           return;
         } else {
           logger.log('[Cart] 401 during remove on auth page - not redirecting');
@@ -154,7 +160,7 @@ export const CartProvider = ({ children }) => {
         // ✅ Only redirect if NOT already on auth pages
         if (!isOnAuthPage()) {
           logger.warn('[Cart] Session expired during add, redirecting to login');
-          window.location.href = '/login';
+          redirectToLogin();
           return;
         } else {
           logger.log('[Cart] 401 during add on auth page - not redirecting');
