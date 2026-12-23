@@ -4,12 +4,12 @@ import Stories from '../../components/stories/Stories';
 import { getMockTrendingData } from '../../services/mockTrendingService';
 import './TrendingPage.css';
 
-const TABS = ['Products', 'Merchants', 'Promotions', 'Stories'];
+const TABS = [/* 'Products', */ 'Merchants', /* 'Promotions', */ 'Stories'];
 const CATEGORIES = ['All', 'Home', 'Electronics', 'Style'];
 
 export default function TrendingPage() {
   const [data] = useState(getMockTrendingData);
-  const [tab, setTab] = useState('Products');
+  const [tab, setTab] = useState('Stories');
   const [category, setCategory] = useState('All');
   const [sort, setSort] = useState('popularity');
 
@@ -31,20 +31,22 @@ export default function TrendingPage() {
         {tab === 'Products' && <label className="trending-sort">Sort by <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="popularity">Popularity (demo)</option><option value="newest">Newest (demo)</option><option value="price">Price: low to high</option></select></label>}
       </div>}
 
-      {tab === 'Products' && <>
+      {/* Temporarily disabled trending products display. */}
+      {/* {tab === 'Products' && <>
         <p className="trending-caption">Popularity scores and ranks below are illustrative sample data.</p>
         {products.length ? <div className="trending-product-grid">{products.map((product) => <article className="trending-product-card" key={product.id}>
           <div className="trending-product-image"><img src={product.image} alt={product.name} /><span>#{product.rank} trending</span></div>
           <div className="trending-product-copy"><span className="trending-category-label">{product.category} · {product.merchant}</span><h2>{product.name}</h2><div className="trending-product-bottom"><strong>KSh {product.price.toLocaleString()}</strong><span aria-label={`${product.popularity} sample popularity points`}>↗ {product.popularity}</span></div></div>
         </article>)}</div> : <p className="trending-empty">No sample products in this category.</p>}
         <p className="trending-catalog-link"><Link to="/products">Visit the customer catalog</Link></p>
-      </>}
+      </>} */}
 
       {tab === 'Merchants' && <div className="trending-merchant-grid">{merchants.length ? merchants.map((merchant, index) => <article className="trending-merchant-card" key={merchant.id}>
         <span className="trending-merchant-avatar" style={{ backgroundColor: merchant.color }}>{merchant.initials}</span><span className="trending-rank">#{index + 1} sample pick</span><h2>{merchant.name}</h2><span className="trending-category-label">{merchant.category}</span><p>{merchant.description}</p><strong>{merchant.score} sample points</strong><Link to={`/stores/${merchant.storeId}`} className="mt-3 inline-block text-sm font-semibold text-amber-800 hover:underline">View demo store →</Link>
       </article>) : <p className="trending-empty">No sample merchants in this category.</p>}</div>}
 
-      {tab === 'Promotions' && <div className="trending-promotion-grid">{promotions.length ? promotions.map((promotion) => <article className="trending-promotion-card" key={promotion.id}><span className="trending-category-label">{promotion.category} · sample offer</span><h2>{promotion.title}</h2><p>{promotion.detail}</p><code>{promotion.code}</code><small>Example only · no discount is applied</small></article>) : <p className="trending-empty">No sample promotions in this category.</p>}</div>}
+      {/* Temporarily disabled promotions display. */}
+      {/* {tab === 'Promotions' && <div className="trending-promotion-grid">{promotions.length ? promotions.map((promotion) => <article className="trending-promotion-card" key={promotion.id}><span className="trending-category-label">{promotion.category} · sample offer</span><h2>{promotion.title}</h2><p>{promotion.detail}</p><code>{promotion.code}</code><small>Example only · no discount is applied</small></article>) : <p className="trending-empty">No sample promotions in this category.</p>}</div>} */}
 
       {tab === 'Stories' && <><p className="trending-caption">Recent Stories shared by active merchants.</p><Stories /></>}
     </main>

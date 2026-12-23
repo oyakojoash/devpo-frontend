@@ -55,7 +55,7 @@ export default function Navbar({ searchTerm, setSearchTerm }) {
 
       <ul className={`w-full flex-col gap-1 pt-2 lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-5 lg:pt-0 ${menuOpen ? 'flex' : 'hidden'}`}>
         <li><Link to="/products" className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-gray-800 transition hover:bg-gray-200 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"> <FaStore className="mr-1" />shop</Link></li>
-        <li><Link to="/trending" className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-gray-800 transition hover:bg-gray-200 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Trending</Link></li>
+        {/*<li><Link to="/trending" className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-gray-800 transition hover:bg-gray-200 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Trending</Link></li>*/}
         <li><Link to="/messages" className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-gray-800 transition hover:bg-gray-200 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Messages</Link></li>
 
         <li

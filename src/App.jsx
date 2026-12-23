@@ -8,6 +8,9 @@ const CartPage = lazy(() => import('./pages/Cartpage/CartPage'));
 const Login = lazy(() => import('./pages/login/Login'));
 const Account = lazy(() => import('./pages/account/Account'));
 const ForgotPassword = lazy(() => import('./pages/login/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/login/ResetPassword'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const ProductDetails = lazy(() => import('./pages/ProductDetails/ProductDetails'));
 const ReferralRedirect = lazy(() => import('./pages/ReferralRedirect/ReferralRedirect'));
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
@@ -67,6 +70,9 @@ function App() {
         <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/vendor/:vendorId" element={<VendorPage />} />
         <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
         <Route path="/messages/:conversationId" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />

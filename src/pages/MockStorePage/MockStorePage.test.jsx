@@ -8,12 +8,13 @@ import { MockCustomerProvider } from '../../context/MockCustomerContext';
 jest.mock('../../components/stories/Stories', () => () => null);
 jest.mock('../../components/product/product', () => () => null);
 jest.mock('../../data/mockStores', () => ({ getMockStore: () => undefined }));
-jest.mock('../../services/vendorProductService', () => ({ getProductsForVendor: jest.fn(() => Promise.resolve([])) }));
+jest.mock('../../services/vendorProductService', () => ({ __esModule: true, getProductsForVendor: () => Promise.resolve([]) }));
 jest.mock('../../services/vendorProfileService', () => ({
-  getVendorProfile: jest.fn(() => Promise.resolve({
+  __esModule: true,
+  getVendorProfile: () => Promise.resolve({
     id: 'dvepo-local-fixture-merchant-store-6adbc48d90d2e7a95bb69c6d',
     name: 'Fixture Merchant', description: 'Demo storefront',
-  })),
+  }),
 }));
 
 test('demo storefront messaging is disabled and does not navigate with the Vendor ID', async () => {
@@ -28,9 +29,9 @@ test('demo storefront messaging is disabled and does not navigate with the Vendo
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 
-  const messagingAction = [...container.querySelectorAll('button')].find((button) => button.textContent.includes('Messaging unavailable'));
+  const messagingAction = [...container.querySelectorAll('button')].find((button) => button.textContent.includes('Message Merchant'));
   expect(messagingAction.disabled).toBe(true);
-  expect(container.textContent).toContain('Messaging is unavailable for this demo storefront');
+  expect(container.textContent).toContain('Messaging is available for stores linked to a Merchant account.');
   expect(container.querySelector('a[href*="/messages/"]')).toBeNull();
   expect(container.textContent).not.toContain('Messaging route');
 

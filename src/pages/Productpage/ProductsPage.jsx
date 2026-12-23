@@ -113,6 +113,7 @@ console.table(
               description={product.description}
               sourceType={product.sourceType || 'product'}
               vendorId={product.vendorId}
+              seller={product.vendor}
               productType={product.productType || 'retail'}
               available={product.available !== false}
               purchasable={product.purchasable !== false}
@@ -587,6 +588,7 @@ export function MockStorePage() {
                   images={product.images}
                   description={product.description}
                   vendorId={product.vendorId}
+                  seller={product.vendor}
                   sourceType={product.sourceType || 'product'}
                   available={product.available !== false}
                   purchasable={product.purchasable !== false}

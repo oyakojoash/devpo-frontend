@@ -9,6 +9,7 @@ import { getLoginReturnTo } from '../../utils/authReturnPath';
 export default function Login() {
   const { setUser } = useContext(UserContext); // ✅ Access global user state
   const [isLogin, setIsLogin] = useState(true);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [form, setForm] = useState({
     fullName: '',
     email: '',
@@ -42,13 +43,15 @@ export default function Login() {
     if (!validateEmail(email)) return setError('❌ Enter a valid email');
     if (!isLogin && !validatePassword(password))
       return setError('❌ Password must include uppercase, lowercase, number, and symbol');
+    if (!isLogin && !termsAccepted)
+      return setError('Please accept the Terms and Conditions and Privacy Policy to continue.');
 
     logger.log("🟢 Form submitted");
 
     setLoading(true);
 
     const url = isLogin ? '/api/auth/login' : '/api/auth/register';
-    const payload = isLogin ? { email, password } : { fullName, email, password, phone };
+    const payload = isLogin ? { email, password } : { fullName, email, password, phone, termsAccepted: true };
 
     
 
@@ -138,6 +141,20 @@ export default function Login() {
             </div>
           )}
 
+          {!isLogin && (
+            <label className="flex items-start gap-2 text-sm leading-relaxed text-gray-700">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                required
+                onChange={(event) => setTermsAccepted(event.target.checked)}
+                className="mt-1 accent-orange-600"
+              />
+              <span>
+                I have read and agree to the <Link to="/terms" className="font-semibold text-orange-700 underline">Terms and Conditions</Link> and <Link to="/privacy" className="font-semibold text-orange-700 underline">Privacy Policy</Link>.
+              </span>
+            </label>
+          )}
           {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
           {success && <p className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">{success}</p>}
 
@@ -151,6 +168,7 @@ export default function Login() {
           <span
             onClick={() => {
               setIsLogin(!isLogin);
+              setTermsAccepted(false);
               setError('');
               setSuccess('');
             }}

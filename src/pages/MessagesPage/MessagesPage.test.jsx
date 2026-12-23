@@ -6,6 +6,7 @@ import MessagesPage from './MessagesPage';
 import { customerMessagingService } from '../../services/customerMessagingService';
 
 jest.mock('../../services/customerMessagingService', () => ({
+  __esModule: true,
   customerMessagingService: {
     getConversations: jest.fn(),
     getConversation: jest.fn(),
@@ -14,7 +15,7 @@ jest.mock('../../services/customerMessagingService', () => ({
     markConversationAsRead: jest.fn(),
     getUnreadCount: jest.fn(),
   },
-  createClientMessageId: jest.fn(() => 'client-message-0001'),
+  createClientMessageId: () => 'client-message-0001',
 }));
 
 const conversation = {

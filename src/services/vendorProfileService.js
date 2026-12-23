@@ -36,3 +36,26 @@ export function getCachedVendorProfile(vendorId) {
   }
   return profileRequests.get(key);
 }
+
+/** Resolve the public seller profile included with Merchant products, falling
+ * back to the existing Vendor profile endpoint for legacy products. */
+export function getProductSellerProfile(product) {
+  if (product?.sourceType === 'merchantProduct' && product?.vendor?.name) {
+    return Promise.resolve({
+      ...product.vendor,
+      id: String(product.vendor.id || product.vendorId || ''),
+      merchantId: String(product.vendor.merchantId || ''),
+    });
+  }
+
+  const vendorId = product?.vendorId;
+  const embeddedVendor = vendorId && typeof vendorId === 'object' && vendorId.name
+    ? vendorId
+    : null;
+  if (embeddedVendor) return Promise.resolve(embeddedVendor);
+
+  const resolvedId = vendorId && typeof vendorId === 'object'
+    ? vendorId.id || vendorId._id
+    : vendorId;
+  return getCachedVendorProfile(resolvedId);
+}

@@ -8,7 +8,7 @@ import { getAttributionCandidate, readPendingReferral, resolveAndRecordReferral 
 import API, { API_BASE_URL } from '../../api/api'
 import ProductAPI, { PRODUCT_API_BASE_URL } from '../../api/productApi';
 import getFullImagePath from '../../utils/getFullImagePath';
-import { getCachedVendorProfile } from '../../services/vendorProfileService';
+import { getProductSellerProfile } from '../../services/vendorProfileService';
 
 export default function ProductDetails() {
   const { id } = useParams(); 
@@ -20,22 +20,23 @@ export default function ProductDetails() {
   const { user, loading: userLoading } = useContext(UserContext);
 
   useEffect(() => {
+    let active = true;
     async function fetchProduct() {
       setLoading(true);
       setProduct(null);
+      setVendor(null);
       try {
         // Try Product API first
         const res = await ProductAPI.get(`/api/products/${id}`, { withCredentials: false })
+        if (!active) return;
         setProduct(res.data);
-        if (res.data?.vendor) setVendor(res.data.vendor);
-        else if (res.data?.vendorId) {
-          try {
-            setVendor(await getCachedVendorProfile(res.data.vendorId));
-          } catch (vendorErr) {
-            logger.warn('Unable to load product vendor:', vendorErr.message);
-          }
+        try {
+          const seller = await getProductSellerProfile(res.data);
+          if (active) setVendor(seller);
         }
+        catch (vendorErr) { logger.warn('Unable to load product seller:', vendorErr.message); }
       } catch (productErr) {
+        if (!active) return;
         if (PRODUCT_API_BASE_URL === API_BASE_URL) {
           logger.warn('Failed to load product:', productErr.message);
           return;
@@ -44,24 +45,23 @@ export default function ProductDetails() {
         try {
           // Fallback to central API
           const res = await API.get(`/api/products/${id}`);
+          if (!active) return;
           setProduct(res.data);
-        if (res.data?.vendor) setVendor(res.data.vendor);
-        else if (res.data?.vendorId) {
           try {
-            setVendor(await getCachedVendorProfile(res.data.vendorId));
-          } catch (vendorErr) {
-            logger.warn('Unable to load product vendor:', vendorErr.message);
+            const seller = await getProductSellerProfile(res.data);
+            if (active) setVendor(seller);
           }
-        }
+          catch (vendorErr) { logger.warn('Unable to load product seller:', vendorErr.message); }
         } catch (centralErr) {
           logger.error('Both APIs failed:', centralErr);
         }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
     fetchProduct();
+    return () => { active = false; };
   }, [id]);
 
   useEffect(() => {
@@ -117,7 +117,7 @@ export default function ProductDetails() {
 
 
         {vendor && (
-          <Link to={`/vendor/${typeof (product.vendorId || vendor.id) === 'object' ? ((product.vendorId || vendor.id)._id || (product.vendorId || vendor.id).id) : (product.vendorId || vendor.id)}`} className="flex items-center gap-3 border-t border-gray-100 pt-4 text-sm font-medium text-gray-700 hover:text-orange-700">
+          <Link to={`/vendor/${vendor.id || (typeof product.vendorId === 'object' ? (product.vendorId._id || product.vendorId.id) : product.vendorId)}`} className="flex items-center gap-3 border-t border-gray-100 pt-4 text-sm font-medium text-gray-700 hover:text-orange-700">
             <img
               src={getFullImagePath(vendor.logo, '/images/fallback.jpeg')}
               alt={vendor.name}

@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { FaPlus } from 'react-icons/fa';
 import { CartContext } from '../../context/CartContext';
 import getFullImagePath from '../../utils/getFullImagePath';
-import { getCachedVendorProfile } from '../../services/vendorProfileService';
+import { getProductSellerProfile } from '../../services/vendorProfileService';
 
 export default function Product({
   _id,
@@ -13,6 +13,7 @@ export default function Product({
   image,
   images = [],
   vendorId,
+  seller,
   description,
   sourceType = 'product',
   productType = 'retail',
@@ -21,18 +22,27 @@ export default function Product({
 }) {
   const navigate = useNavigate();
   const { addToCart } = useContext(CartContext);
-  const [store, setStore] = useState(vendorId && typeof vendorId === 'object' && vendorId.name ? vendorId : null);
+  const [store, setStore] = useState(seller || (vendorId && typeof vendorId === 'object' && vendorId.name ? vendorId : null));
 
   const resolvedVendorId = typeof vendorId === 'object' ? (vendorId._id || vendorId.id) : vendorId;
 
   useEffect(() => {
-    if (store || !resolvedVendorId) return undefined;
+    if (seller) {
+      setStore(seller);
+      return undefined;
+    }
+    if (vendorId && typeof vendorId === 'object' && vendorId.name) {
+      setStore(vendorId);
+      return undefined;
+    }
+    setStore(null);
+    if (!resolvedVendorId) return undefined;
     let active = true;
-    getCachedVendorProfile(resolvedVendorId).then((profile) => {
+    getProductSellerProfile({ sourceType, vendorId }).then((profile) => {
       if (active) setStore(profile);
     }).catch(() => {});
     return () => { active = false; };
-  }, [resolvedVendorId, store]);
+  }, [seller, sourceType, vendorId, resolvedVendorId]);
 
   // Merchant products use their images array.
   // Legacy products continue using their image field.
@@ -88,11 +98,12 @@ export default function Product({
           }}
         />
 
-        {!available && (
+        {/* Temporarily hidden customer stock indicator; availability still gates purchasing below. */}
+        {/* {!available && (
           <span className="absolute left-2 top-2 rounded-md bg-red-600 px-2 py-1 text-xs font-semibold text-white">
             Out of stock
           </span>
-        )}
+        )} */}
       </div>
 
       <div className="flex flex-1 flex-col p-3">
@@ -127,7 +138,7 @@ export default function Product({
 
         {store?.name && (
           <Link
-            to={`/vendor/${resolvedVendorId}`}
+            to={`/vendor/${store.id || resolvedVendorId}`}
             onClick={(e) => e.stopPropagation()}
             className="mt-2 flex items-center gap-2 text-xs text-gray-600 hover:text-orange-700"
           >

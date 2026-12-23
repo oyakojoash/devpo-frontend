@@ -169,6 +169,20 @@ test('Checkout sends typed product identities and shows the backend stock respon
     act(() => {
       setValue.call(nameInput, 'Customer');
       nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+      const address = {
+        'Recipient name': 'Customer',
+        'Delivery phone': '0712345678',
+        County: 'Nairobi',
+        'Town or city': 'Nairobi',
+        'Area or street': 'Westlands',
+        'Building or house': 'House 1',
+      };
+      for (const [label, value] of Object.entries(address)) {
+        const input = mounted.container.querySelector(`[aria-label="${label}"]`);
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+        setter.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     });
     await act(async () => {
       mounted.container.querySelector('button:not([type="button"])').click();
